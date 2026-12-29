@@ -1,0 +1,342 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function emailToKey(email) {
+      return email.lower()
+        .replace('%', '__pct__')
+        .replace('\\+', '__plus__')
+        .replace('@', '__at__')
+        .replace('\\.', '__dot__');
+    }
+
+    function isBootstrapOwner() {
+      return isVerifiedUser()
+        && request.auth.token.email.lower() == 'charleskabaru2@gmail.com';
+    }
+
+    function hasActiveStaffAccount() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/staffAccounts/$(emailToKey(request.auth.token.email)))
+        && get(/databases/$(database)/documents/staffAccounts/$(emailToKey(request.auth.token.email))).data.active == true
+        && get(/databases/$(database)/documents/staffAccounts/$(emailToKey(request.auth.token.email))).data.email == request.auth.token.email.lower();
+    }
+
+    function hasAdminStaffRole() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/staffAccounts/$(emailToKey(request.auth.token.email)))
+        && get(/databases/$(database)/documents/staffAccounts/$(emailToKey(request.auth.token.email))).data.active == true
+        && get(/databases/$(database)/documents/staffAccounts/$(emailToKey(request.auth.token.email))).data.role == 'admin'
+        && get(/databases/$(database)/documents/staffAccounts/$(emailToKey(request.auth.token.email))).data.email == request.auth.token.email.lower();
+    }
+
+    function hasUidAdminDoc() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && (
+          !('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data)
+          || get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        );
+    }
+
+    function hasFullUidAdminRole() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && (
+          !('active' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data)
+          || get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        )
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Any approved active staff or admin account (can manage catalog, socials, store config).
+    function isAdmin() {
+      return isBootstrapOwner() || hasUidAdminDoc() || hasActiveStaffAccount();
+    }
+
+    // Full manager admin (owner or role == 'admin' — can add/remove staff accounts).
+    function isManagerAdmin() {
+      return isBootstrapOwner() || hasFullUidAdminRole() || hasAdminStaffRole();
+    }
+
+    function isValidShoe(data) {
+      return data.keys().hasAll([
+          'name',
+          'colorway',
+          'brand',
+          'category',
+          'priceKes',
+          'image',
+          'availableSizes',
+          'inStock',
+          'isNewArrival',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'colorway',
+          'brand',
+          'category',
+          'sizeMode',
+          'priceKes',
+          'image',
+          'imageLabel',
+          'authenticityNote',
+          'condition',
+          'description',
+          'availableSizes',
+          'inStock',
+          'isNewArrival',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.colorway is string && data.colorway.size() >= 1 && data.colorway.size() <= 80
+        && data.brand is string && data.brand.size() >= 2 && data.brand.size() <= 60
+        && data.category in [
+          'Retro & Basketball',
+          'Classics',
+          'Running & Tech',
+          'Luxury',
+          'T-Shirts',
+          'Trousers',
+          'Hoodies & Merch',
+          'Accessories'
+        ]
+        && (!('sizeMode' in data) || data.sizeMode in ['shoes', 'tops', 'trousers', 'onesize'])
+        && data.priceKes is number && data.priceKes >= 0 && data.priceKes <= 1000000
+        && data.image is string && data.image.size() >= 1 && data.image.size() <= 1500
+        && (!('imageLabel' in data) || (data.imageLabel is string && data.imageLabel.size() <= 120))
+        && (!('authenticityNote' in data) || (data.authenticityNote is string && data.authenticityNote.size() <= 400))
+        && (!('condition' in data) || (data.condition is string && data.condition.size() <= 60))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && data.availableSizes is list && data.availableSizes.size() <= 12
+        && (
+          data.availableSizes.size() == 0
+          || (data.availableSizes[0] is int && data.availableSizes[0] >= 38 && data.availableSizes[0] <= 45)
+          || (data.availableSizes[0] is string && data.availableSizes[0].size() >= 1 && data.availableSizes[0].size() <= 16)
+        )
+        && data.inStock is bool
+        && data.isNewArrival is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSocialAccount(data) {
+      return data.keys().hasAll(['platform', 'handle', 'url', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['platform', 'handle', 'url', 'createdAt', 'updatedAt'])
+        && data.platform in ['Instagram', 'Snapchat', 'TikTok', 'WhatsApp', 'Facebook', 'X', 'YouTube']
+        && data.handle is string && data.handle.size() >= 1 && data.handle.size() <= 80
+        && data.url is string && data.url.size() >= 8 && data.url.size() <= 500
+        && data.url.matches('^https://.*')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreConfig(data) {
+      return data.keys().hasAll(['whatsappOrderNumber', 'updatedAt'])
+        && data.keys().hasOnly(['whatsappOrderNumber', 'updatedAt'])
+        && data.whatsappOrderNumber is string
+        && data.whatsappOrderNumber.size() >= 7 && data.whatsappOrderNumber.size() <= 20
+        && data.whatsappOrderNumber.matches('^[0-9]+$')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffAccount(data, staffKey) {
+      return data.keys().hasAll(['email', 'role', 'active', 'addedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'role', 'active', 'addedBy', 'createdAt', 'updatedAt'])
+        && data.email is string
+        && data.email.size() >= 5 && data.email.size() <= 128
+        && data.email.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$')
+        && emailToKey(data.email) == staffKey
+        && data.role in ['admin', 'staff']
+        && data.active is bool
+        && data.addedBy is string && data.addedBy.size() >= 3 && data.addedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUid(data) {
+      return data.keys().hasAll(['role', 'active', 'addedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'role', 'active', 'addedBy', 'createdAt', 'updatedAt'])
+        && (!('email' in data) || (data.email is string && data.email.size() >= 5 && data.email.size() <= 128))
+        && data.role in ['admin', 'staff']
+        && data.active is bool
+        && data.addedBy is string && data.addedBy.size() >= 3 && data.addedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /shoes/{shoeId} {
+      allow get: if isValidId(shoeId);
+      allow list: if resource.data.priceKes >= 0;
+
+      allow create: if isAdmin()
+        && isValidId(shoeId)
+        && isValidShoe(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(shoeId)
+        && isValidShoe(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'colorway',
+          'brand',
+          'category',
+          'sizeMode',
+          'priceKes',
+          'image',
+          'imageLabel',
+          'authenticityNote',
+          'condition',
+          'description',
+          'availableSizes',
+          'inStock',
+          'isNewArrival',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(shoeId);
+    }
+
+    match /socialAccounts/{accountId} {
+      allow get: if isValidId(accountId);
+      allow list: if resource.data.platform in ['Instagram', 'Snapchat', 'TikTok', 'WhatsApp', 'Facebook', 'X', 'YouTube'];
+
+      allow create: if isAdmin()
+        && isValidId(accountId)
+        && isValidSocialAccount(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(accountId)
+        && isValidSocialAccount(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'platform',
+          'handle',
+          'url',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(accountId);
+    }
+
+    match /storeConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'public';
+      allow list: if false;
+
+      allow create, update: if isAdmin()
+        && isValidId(configId)
+        && configId == 'public'
+        && isValidStoreConfig(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    match /staffAccounts/{staffKey} {
+      // PII isolation: non-managers may only check their own exact email key; only managers can list all staff.
+      allow get: if isValidId(staffKey) && (
+        isManagerAdmin()
+        || (isVerifiedUser() && staffKey == emailToKey(request.auth.token.email))
+      );
+      allow list: if isManagerAdmin() && resource.data.role in ['admin', 'staff'];
+
+      allow create: if isManagerAdmin()
+        && isValidId(staffKey)
+        && isValidStaffAccount(incoming(), staffKey)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isManagerAdmin()
+        && isValidId(staffKey)
+        && isValidStaffAccount(incoming(), staffKey)
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().email != 'charleskabaru2@gmail.com' || (incoming().role == 'admin' && incoming().active == true))
+        && (existing().email != request.auth.token.email.lower() || (incoming().role == 'admin' && incoming().active == true))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'role',
+          'active',
+          'addedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if isManagerAdmin()
+        && isValidId(staffKey)
+        && existing().email != 'charleskabaru2@gmail.com'
+        && existing().email != request.auth.token.email.lower();
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (
+        isManagerAdmin()
+        || (isVerifiedUser() && userId == request.auth.uid)
+      );
+      allow list: if isManagerAdmin() && resource.data.role in ['admin', 'staff'];
+
+      allow create: if isManagerAdmin()
+        && isValidId(userId)
+        && isValidAdminUid(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isManagerAdmin()
+        && isValidId(userId)
+        && isValidAdminUid(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && userId != request.auth.uid
+        && (!('email' in existing()) || (existing().email.lower() != 'charleskabaru2@gmail.com' && existing().email.lower() != request.auth.token.email.lower()))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'role',
+          'active',
+          'addedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if isManagerAdmin()
+        && isValidId(userId)
+        && userId != request.auth.uid
+        && (!('email' in existing()) || (existing().email.lower() != 'charleskabaru2@gmail.com' && existing().email.lower() != request.auth.token.email.lower()));
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}

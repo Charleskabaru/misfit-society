@@ -1,0 +1,319 @@
+{
+  "entities": {
+    "Shoe": {
+      "title": "Shoe",
+      "description": "A sneaker, apparel, or merchandise drop managed by MISFIT SOCIETY (M✕S).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Primary product name."
+        },
+        "colorway": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Colorway or finish subtitle."
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Brand or independent house name."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Retro & Basketball",
+            "Classics",
+            "Running & Tech",
+            "Luxury",
+            "T-Shirts",
+            "Trousers",
+            "Hoodies & Merch",
+            "Accessories"
+          ],
+          "description": "Storefront category."
+        },
+        "sizeMode": {
+          "type": "string",
+          "enum": [
+            "shoes",
+            "tops",
+            "trousers",
+            "onesize"
+          ],
+          "description": "Optional sizing scheme (shoes EU 38-45, tops XS-XXL, trousers waist 28-40, or one size)."
+        },
+        "priceKes": {
+          "type": "number",
+          "description": "Price in Kenyan Shillings (KES)."
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500,
+          "description": "Firebase Storage download URL, local asset path, or pasted image URL."
+        },
+        "imageLabel": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Caption describing photo source (e.g. Actual thrifted photo)."
+        },
+        "authenticityNote": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional item or sizing note."
+        },
+        "condition": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Thrift condition grade (e.g. Like New · 9.5/10 or 9/10 · Clean)."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Short product description."
+        },
+        "availableSizes": {
+          "type": "array",
+          "description": "Active sizes in stock (EU 38..45 integers or apparel/waist size strings, max 12)."
+        },
+        "inStock": {
+          "type": "boolean",
+          "description": "Master availability toggle."
+        },
+        "isNewArrival": {
+          "type": "boolean",
+          "description": "Marks the item as a New Drop."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "name",
+        "colorway",
+        "brand",
+        "category",
+        "priceKes",
+        "image",
+        "availableSizes",
+        "inStock",
+        "isNewArrival",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SocialAccount": {
+      "title": "SocialAccount",
+      "description": "A public social media account linked to MISFIT SOCIETY (M✕S).",
+      "type": "object",
+      "properties": {
+        "platform": {
+          "type": "string",
+          "enum": [
+            "Instagram",
+            "Snapchat",
+            "TikTok",
+            "WhatsApp",
+            "Facebook",
+            "X",
+            "YouTube"
+          ],
+          "description": "Social media platform name."
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display handle or account label."
+        },
+        "url": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500,
+          "description": "Full https:// profile or channel URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "platform",
+        "handle",
+        "url",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicStoreConfig": {
+      "title": "PublicStoreConfig",
+      "description": "Public storefront routing settings such as business WhatsApp order number.",
+      "type": "object",
+      "properties": {
+        "whatsappOrderNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[0-9]+$",
+          "description": "WhatsApp number digits with country code (e.g. 254797282410)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "whatsappOrderNumber",
+        "updatedAt"
+      ]
+    },
+    "StaffAccount": {
+      "title": "StaffAccount",
+      "description": "Approved staff Google email record authorizing /admin and database write access.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 128,
+          "description": "Lowercase verified Google account email."
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "staff"
+          ],
+          "description": "Role level: admin can also manage staff; staff manages inventory and store links."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this staff account currently has access."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "description": "Email or UID of the admin who approved this account."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "email",
+        "role",
+        "active",
+        "addedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUid": {
+      "title": "AdminUid",
+      "description": "UID-keyed admin/staff record for direct Firebase Auth UID authorization.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 128,
+          "description": "Optional display email for the UID."
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "staff"
+          ],
+          "description": "Role level for this UID."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this UID currently has access."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "description": "Admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "role",
+        "active",
+        "addedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/shoes/{shoeId}": {
+      "schema": {
+        "$ref": "#/entities/Shoe"
+      },
+      "description": "Public footwear and merchandise inventory catalog managed exclusively by approved MISFIT SOCIETY staff."
+    },
+    "/socialAccounts/{accountId}": {
+      "schema": {
+        "$ref": "#/entities/SocialAccount"
+      },
+      "description": "Public social media links managed exclusively by approved MISFIT SOCIETY staff."
+    },
+    "/storeConfig/{configId}": {
+      "schema": {
+        "$ref": "#/entities/PublicStoreConfig"
+      },
+      "description": "Public store routing config at /storeConfig/public."
+    },
+    "/staffAccounts/{staffKey}": {
+      "schema": {
+        "$ref": "#/entities/StaffAccount"
+      },
+      "description": "Approved staff Google accounts keyed by deterministic email key for /admin access control."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUid"
+      },
+      "description": "UID-based approved staff/admin records for direct Firebase UID access control."
+    }
+  }
+}
