@@ -42,7 +42,7 @@ export function Header({
 
       <header className="sticky top-0 z-30 bg-[#0B0914]/95 backdrop-blur-sm border-b border-[#2C2446]">
         <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-6">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={onOpenMenu}
@@ -55,12 +55,12 @@ export function Header({
             <a
               href="#top"
               aria-label={STORE_CONFIG.brandName}
-              className="inline-flex items-center shrink-0 py-1 -rotate-1 hover:rotate-0 transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5E8E] rounded"
+              className="inline-flex items-center min-w-0 py-1 -rotate-1 hover:rotate-0 transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5E8E] rounded"
             >
               <svg
                 viewBox="0 0 256 56"
                 aria-hidden="true"
-                className="h-9 sm:h-11 md:h-12 w-auto block drop-shadow-[0_2px_14px_rgba(255,94,142,0.22)]"
+                className="h-9 sm:h-11 md:h-12 w-auto max-w-full block drop-shadow-[0_2px_14px_rgba(255,94,142,0.22)]"
               >
                 <polygon
                   points="12,3 252,3 252,43 241,53 4,53 4,13"
@@ -196,7 +196,7 @@ export function Header({
             <button
               type="button"
               onClick={onOpenDropsModal}
-              className="inline-flex items-center px-3 sm:px-4 py-2 min-h-[40px] text-xs sm:text-sm font-bold text-[#0B0914] bg-[#FF5E8E] hover:bg-[#FF79A2] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5E8E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0914]"
+              className="hidden min-[360px]:inline-flex items-center px-3 sm:px-4 py-2 min-h-[40px] text-xs sm:text-sm font-bold text-[#0B0914] bg-[#FF5E8E] hover:bg-[#FF79A2] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5E8E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0914]"
             >
               Join Drops
             </button>

@@ -99,12 +99,12 @@ export function ProductDetailModal({
 
         <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
           <div>
-            <div className="aspect-[4/3] bg-[#0B0914] rounded-lg overflow-hidden border border-[#2C2446]">
+            <div className="aspect-[4/3] max-h-[55vh] w-full bg-[#0B0914] rounded-lg overflow-hidden border border-[#2C2446]">
               <img
                 src={activeImage}
                 alt={`${product.name} ${product.colorway}`}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
               />
             </div>
 

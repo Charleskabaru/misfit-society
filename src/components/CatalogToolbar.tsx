@@ -111,7 +111,7 @@ export function CatalogToolbar({
         id="mobile-filter-panel"
         className={`${
           mobileFiltersOpen ? 'flex' : 'hidden'
-        } md:flex pt-3 flex-col lg:flex-row lg:items-center justify-between gap-3`}
+        } md:flex pt-3 flex-col gap-3`}
       >
         <div
           role="tablist"
